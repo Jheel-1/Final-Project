@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Student Planner</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-icon">✦</span><span>Study<span class="brand-accent">space</span><small>STUDENT PLANNER</small></span></div>
+      <p class="nav-label">WORKSPACE</p>
+      <nav aria-label="Planner navigation">
+        <a href="#dashboard" data-page="dashboard">◫ <span>Dashboard</span></a>
+        <a href="#assignments" data-page="assignments">☑ <span>Assignments</span></a>
+        <a href="#courses" data-page="courses">▤ <span>Courses</span></a>
+        <a href="#schedule" data-page="schedule">▦ <span>Schedule</span></a>
+      </nav>
+      <div class="sidebar-note"><strong>A little progress every day.</strong><p>Make room for what matters, one task at a time.</p></div>
+    </aside>
+    <main>
+      <header class="topbar"><span>YOUR WORKSPACE</span><span class="prototype">STARTER PROTOTYPE</span></header>
+      <div class="content">
+        <section id="dashboard" class="page">
+          <div class="eyebrow">YOUR PLANNER, AT A GLANCE</div>
+          <h1>Make space for <em>progress.</em></h1>
+          <p class="intro">A calmer way to keep track of your classes, assignments, and time.</p>
+          <div class="notice"><strong>Welcome to your starter project.</strong> These screens are placeholders; your team will connect them to your own database design.</div>
+          <div class="cards">
+            <article class="card"><span class="card-icon purple">✎</span><span class="card-label">ASSIGNMENTS</span><h2>Stay on track</h2><p>Keep deadlines and priorities in one place.</p><a href="#assignments">View assignments <span>↗</span></a></article>
+            <article class="card"><span class="card-icon peach">▤</span><span class="card-label">COURSES</span><h2>Know your classes</h2><p>Bring your course information together.</p><a href="#courses">Explore courses <span>↗</span></a></article>
+            <article class="card"><span class="card-icon green">▦</span><span class="card-label">SCHEDULE</span><h2>Plan your time</h2><p>Make a little space for everything ahead.</p><a href="#schedule">See schedule <span>↗</span></a></article>
+          </div>
+          <div class="bottom-panel"><div><span class="eyebrow">A FRESH START</span><h2>Your semester, thoughtfully organized.</h2><p>Start by deciding with your team what information your planner should store and what each page should show.</p></div><span class="sparkle">✳</span></div>
+        </section>
+        <section id="assignments" class="page" hidden><div class="eyebrow">STAY ON TOP OF IT</div><h1>Your <em>assignments.</em></h1><p class="intro">A place to see what's due and track your progress.</p><div class="empty"><span>✎</span><h2>No assignments to show yet</h2><p>Your team can connect this page to assignment data and add create, update, and delete actions.</p></div></section>
+        <section id="courses" class="page" hidden><div class="eyebrow">YOUR SEMESTER</div><h1>Your <em>courses.</em></h1><p class="intro">Keep your classes and their details within reach.</p><div class="empty"><span>▤</span><h2>No courses to show yet</h2><p>Your team can connect this page to course data and build out course details.</p></div></section>
+        <section id="schedule" class="page" hidden><div class="eyebrow">MAKE TIME FOR WHAT MATTERS</div><h1>Your <em>schedule.</em></h1><p class="intro">A clear view of the days ahead.</p><div class="empty"><span>▦</span><h2>Your schedule starts here</h2><p>Your team can connect this page to scheduled items and choose how to display them.</p></div></section>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

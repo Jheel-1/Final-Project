@@ -1,0 +1,10 @@
+{
+  "version": "0.2.0",
+  "configurations": [{
+    "type": "java",
+    "name": "Run Student Planner",
+    "request": "launch",
+    "mainClass": "edu.studentplanner.StudentPlannerApplication",
+    "projectName": "student-planner"
+  }]
+}
