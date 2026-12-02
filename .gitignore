@@ -1,3 +1,23 @@
 target/
 .DS_Store
 .vscode/settings.json
+.maven-repository/
+.env
+*.log
+tools/*.class
+.local/
+
+# Keep submission reports and their generation assets local.
+/prelim.pdf
+/db_design.pdf
+/readme.txt
+/perf.txt
+/queries.sql
+/security.txt
+/datasource.txt
+/docs/
+/tools/Benchmark.java
+/tools/GenerateQueries.java
+/tools/ReportCheck.java
+/tools/benchmark.ps1
+/tools/build-reports.ps1

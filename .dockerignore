@@ -1,0 +1,6 @@
+.git
+.maven-repository
+.local
+target
+.env
+*.log

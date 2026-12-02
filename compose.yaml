@@ -1,0 +1,38 @@
+name: studyspace-final
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: studyspace
+      MYSQL_USER: studyspace
+      MYSQL_PASSWORD: ${DB_PASSWORD:-studyspace_demo}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-local_root_demo}
+      TZ: America/New_York
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - studyspace-data:/var/lib/mysql
+      - ./ddl.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER -D studyspace -e 'SELECT COUNT(*) FROM study_goal' >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+      start_period: 30s
+  app:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      DB_URL: jdbc:mysql://db:3306/studyspace?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+      DB_USERNAME: studyspace
+      DB_PASSWORD: ${DB_PASSWORD:-studyspace_demo}
+      PLANNER_TIME_ZONE: America/New_York
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  studyspace-data:
