@@ -17,6 +17,3 @@ A Spring Boot and Maven starting point for a student planner. The dashboard, ass
 - Review the assignment checklist for the remaining reports, SQL files, security description, demo video, team contribution form, and other deliverables.
 - Document team members, contributions, technologies, connection details, test accounts, and AI usage in the required `readme.txt`. Check the course policy on external libraries and obtain permission where needed.
 
-## AI disclosure
-
-This starter application's initial project structure, interface, and README were generated with AI assistance. Review and amend this disclosure to accurately describe all AI use in your final submission. No database design or SQL is provided here.
