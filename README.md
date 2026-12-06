@@ -6,8 +6,9 @@ A Spring Boot and Maven starting point for a student planner. The dashboard, ass
 
 1. Install Java 17 or newer, Maven, and the VS Code Extension Pack for Java. If Maven uses a different Java installation, set `JAVA_HOME` to your Java 17+ JDK.
 2. Open this folder in VS Code and allow the Java project to import.
-3. In the VS Code terminal run `mvn spring-boot:run`, or choose **Run Student Planner** in Run and Debug.
-4. Open http://localhost:8080.
+3. Run your MySQL docker. The project will not work otherwise.
+4. In the VS Code terminal run `mvn spring-boot:run`, or choose **Run Student Planner** in Run and Debug.
+5. Open http://localhost:8080.
 
 ## Next steps for your team
 
