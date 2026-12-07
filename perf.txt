@@ -1,0 +1,123 @@
+STUDYSPACE - INDEX PERFORMANCE MEASUREMENTS
+
+Measured: 2026-12-02T14:26:41.497101500-05:00[America/New_York]
+Database: MySQL 8.4.13; isolation: REPEATABLE-READ
+Host client: Windows 11; Java 21.0.12
+Engine: InnoDB; containerized Linux MySQL on Docker Desktop; loopback TCP port 3308.
+Buffer pool bytes: 134217728
+ddl.sql SHA-256: 58cdf68f837a247c4c9fc376e5bd019a4319e9db832dcbc160c8e3be2d281cbd
+data.sql SHA-256: 3e1308c8848ecc591abca7dd60229c74558fc86fbae67a8635b426a29bbf1390
+Sql.java SHA-256: e99c2b33d1daf386989b53f0a710617deaa84f28e88fbddc430eb4c0f2e7ee0c
+
+POPULATED DATA (unchanged throughout measurement)
+app_user: 100 rows
+course: 16 rows
+enrollment: 400 rows
+assignment: 2400 rows
+study_session: 1400 rows
+study_goal: 100 rows
+The separate benchmark_guard table identifies the disposable test instance; it is not part of the application schema.
+
+METHOD
+The benchmark uses the exact Sql.DEADLINES and Sql.SESSIONS statements from the app.
+Each query is measured over 5 paired rounds, 100 samples per condition per round (500 samples per condition).
+Odd rounds run BEFORE then AFTER; even rounds run AFTER then BEFORE to reduce order bias.
+BEFORE: physically DROP only the named extra index. AFTER: physically CREATE that index.
+Primary, unique, and foreign-key supporting indexes remain in both conditions. No FORCE INDEX / IGNORE INDEX hints are used.
+ANALYZE TABLE refreshes statistics after each change. Each phase has 20 untimed executions to warm caches.
+Users 1 through 100 are cycled identically in both conditions; dates are the same populated demo week.
+JDBC wall time includes execution, fetching every column of every row, and closing the result set; it excludes connection setup, binding, and preparation.
+EXPLAIN ANALYZE server time is the completion time of the root iterator (milliseconds), measured separately. It includes instrumentation overhead.
+Values are real observations, not estimates. Tiny data sets and local TCP latency can make JDBC differences noisy.
+Raw per-sample evidence: docs/perf-samples.csv. Queries always returned 7 rows for each seeded student.
+
+============================================================
+DEADLINES - /schedule (GET /api/schedule)
+
+Index statement:
+CREATE INDEX idx_assignment_user_due ON assignment(user_id, due_at, id);
+
+Affected application query (JDBC placeholders):
+SELECT a.id,a.title,a.due_at,a.status,c.code AS courseCode,c.color AS courseColor
+FROM assignment a JOIN course c ON c.id=a.course_id
+WHERE a.user_id=? AND a.due_at >= ? AND a.due_at < ? ORDER BY a.due_at,a.id;
+
+Bindings: user_id = 1..100; start = 2026-11-30 00:00:00 inclusive; end = 2026-12-07 00:00:00 exclusive.
+
+TIME CONSUMPTION BEFORE AND AFTER ADDING THE INDEX (milliseconds)
+Metric                                 BEFORE          AFTER
+JDBC wall-time median                1.132500       0.974850
+JDBC wall-time mean                  1.497623       1.382041
+JDBC wall-time p95                   3.635000       2.985800
+Server root-time median              0.041150       0.027400
+Server root-time mean                0.050227       0.033941
+Server root-time p95                 0.091000       0.069600
+Server median change: 33.4% faster with the index (negative means slower).
+
+Representative EXPLAIN ANALYZE, user 1, BEFORE:
+-> Nested loop inner join  (cost=9.33 rows=24) (actual time=0.066..0.075 rows=7 loops=1)
+    -> Sort: a.due_at, a.id  (cost=6.27 rows=24) (actual time=0.0601..0.0608 rows=7 loops=1)
+        -> Filter: ((a.due_at >= TIMESTAMP'2026-11-30 00:00:00') and (a.due_at < TIMESTAMP'2026-12-07 00:00:00'))  (cost=6.27 rows=24) (actual time=0.0245..0.0499 rows=7 loops=1)
+            -> Index lookup on a using user_id (user_id=1)  (cost=6.27 rows=24) (actual time=0.0151..0.044 rows=24 loops=1)
+    -> Single-row index lookup on c using PRIMARY (id=a.course_id)  (cost=0.288 rows=1) (actual time=0.00158..0.00163 rows=1 loops=7)
+
+
+Representative EXPLAIN ANALYZE, user 1, AFTER:
+-> Nested loop inner join  (cost=5.86 rows=7) (actual time=0.0248..0.0408 rows=7 loops=1)
+    -> Index range scan on a using idx_assignment_user_due over (user_id = 1 AND '2026-11-30 00:00:00' <= due_at < '2026-12-07 00:00:00'), with index condition: ((a.user_id = 1) and (a.due_at >= TIMESTAMP'2026-11-30 00:00:00') and (a.due_at < TIMESTAMP'2026-12-07 00:00:00'))  (cost=3.41 rows=7) (actual time=0.017..0.0285 rows=7 loops=1)
+    -> Single-row index lookup on c using PRIMARY (id=a.course_id)  (cost=0.264 rows=1) (actual time=0.00131..0.00134 rows=1 loops=7)
+
+
+Interpretation: the leading user_id equality and the following datetime range support the weekly lookup.
+The index also aligns with ORDER BY datetime,id. Inspect the actual plans above for range scans and sorting changes.
+
+============================================================
+SESSIONS - /schedule (GET /api/schedule)
+
+Index statement:
+CREATE INDEX idx_session_user_start ON study_session(user_id, starts_at, id);
+
+Affected application query (JDBC placeholders):
+SELECT s.*, c.code AS courseCode, c.color AS courseColor FROM study_session s
+JOIN course c ON c.id=s.course_id
+WHERE s.user_id=? AND s.starts_at >= ? AND s.starts_at < ? ORDER BY s.starts_at,s.id;
+
+Bindings: user_id = 1..100; start = 2026-11-30 00:00:00 inclusive; end = 2026-12-07 00:00:00 exclusive.
+
+TIME CONSUMPTION BEFORE AND AFTER ADDING THE INDEX (milliseconds)
+Metric                                 BEFORE          AFTER
+JDBC wall-time median                0.732650       0.626450
+JDBC wall-time mean                  1.231862       0.853448
+JDBC wall-time p95                   3.469700       1.885400
+Server root-time median              0.032400       0.025000
+Server root-time mean                0.038755       0.028735
+Server root-time p95                 0.062000       0.052000
+Server median change: 22.8% faster with the index (negative means slower).
+
+Representative EXPLAIN ANALYZE, user 1, BEFORE:
+-> Nested loop inner join  (cost=5.44 rows=14) (actual time=0.0322..0.0366 rows=7 loops=1)
+    -> Sort: s.starts_at, s.id  (cost=3.66 rows=14) (actual time=0.0284..0.0288 rows=7 loops=1)
+        -> Filter: ((s.starts_at >= TIMESTAMP'2026-11-30 00:00:00') and (s.starts_at < TIMESTAMP'2026-12-07 00:00:00'))  (cost=3.66 rows=14) (actual time=0.0125..0.0212 rows=7 loops=1)
+            -> Index lookup on s using user_id (user_id=1)  (cost=3.66 rows=14) (actual time=0.00964..0.0181 rows=14 loops=1)
+    -> Single-row index lookup on c using PRIMARY (id=s.course_id)  (cost=0.314 rows=1) (actual time=885e-6..910e-6 rows=1 loops=7)
+
+
+Representative EXPLAIN ANALYZE, user 1, AFTER:
+-> Nested loop inner join  (cost=5.86 rows=7) (actual time=0.0154..0.0337 rows=7 loops=1)
+    -> Index range scan on s using idx_session_user_start over (user_id = 1 AND '2026-11-30 00:00:00' <= starts_at < '2026-12-07 00:00:00'), with index condition: ((s.user_id = 1) and (s.starts_at >= TIMESTAMP'2026-11-30 00:00:00') and (s.starts_at < TIMESTAMP'2026-12-07 00:00:00'))  (cost=3.41 rows=7) (actual time=0.0104..0.0222 rows=7 loops=1)
+    -> Single-row index lookup on c using PRIMARY (id=s.course_id)  (cost=0.264 rows=1) (actual time=0.00125..0.00128 rows=1 loops=7)
+
+
+Interpretation: the leading user_id equality and the following datetime range support the weekly lookup.
+The index also aligns with ORDER BY datetime,id. Inspect the actual plans above for range scans and sorting changes.
+
+LIMITATIONS AND REPRODUCTION
+This is a warm-cache demonstration over the submitted data, not a production capacity test.
+Absolute times depend on hardware, Docker resources, scheduling, and cache state; do not extrapolate these percentages to larger workloads.
+Both indexes were restored and all six application table row counts were unchanged. The working planner database was never altered.
+From the project root with Docker running, Java 17+, Maven, and the local JDBC dependency available:
+  powershell -NoProfile -ExecutionPolicy Bypass -File tools/benchmark.ps1
+The script creates the isolated database from ddl.sql/data.sql, compiles Sql.java, writes perf.txt and raw CSV, then removes only the benchmark containers.
+Sources: MySQL 8.4 EXPLAIN and Multiple-Column Indexes manuals, consulted 2026-12-02:
+  https://dev.mysql.com/doc/refman/8.4/en/explain.html
+  https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html

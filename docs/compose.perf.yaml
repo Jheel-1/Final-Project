@@ -1,0 +1,24 @@
+﻿name: studyspace-perf-docs
+services:
+  bench:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: studyspace
+      MYSQL_USER: studyspace
+      MYSQL_PASSWORD: studyspace_demo
+      MYSQL_ROOT_PASSWORD: benchmark_local_only
+      TZ: America/New_York
+    ports:
+      - "127.0.0.1:3308:3306"
+    tmpfs:
+      - /var/lib/mysql
+    volumes:
+      - ../ddl.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ../data.sql:/docker-entrypoint-initdb.d/02-data.sql:ro
+      - ./benchmark-init.sql:/docker-entrypoint-initdb.d/03-benchmark-marker.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql -h 127.0.0.1 -u$$MYSQL_USER studyspace -e 'SELECT purpose FROM benchmark_guard WHERE id=1' >/dev/null 2>&1"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+      start_period: 25s

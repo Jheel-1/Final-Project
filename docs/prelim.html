@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Studyspace — Preliminary Proposal</title><link rel="stylesheet" href="report.css"></head><body>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>PROJECT PROPOSAL · DECEMBER 2, 2026</span></div>
+<p class="kicker">A calmer way to plan a semester</p><h1>Studyspace<br>Student Planner</h1>
+<p class="lead">A database-backed workspace that connects academic deadlines, course workload, and the time a student sets aside to study.</p>
+<p class="meta"><strong>Team:</strong> Jessica, Jheel, Emily, Vishaka, Thamim<br>Official group name/number: pending team confirmation.</p>
+<h3>Problem and domain</h3>
+<p>Students often spread course information, assignments, and study plans across separate calendars, notes, and learning-management systems. A deadline list alone does not show how much work remains, whether study time has been reserved, or how one class affects the rest of the week.</p>
+<p>The domain is <strong>personal academic planning</strong>. A student owns a private task list and study schedule while choosing course offerings from a shared catalog. This differs from the group's earlier microblogging application: the core records are enrollments, deadlines, study sessions, and goals rather than posts and social relationships.</p>
+<h3>Proposed solution and interfaces</h3>
+<table><thead><tr><th>Interface</th><th>Database-generated content and actions</th></tr></thead><tbody>
+<tr><td>Dashboard<br><code>/dashboard</code></td><td>Task counts, overdue work, upcoming deadlines, course progress, completed study minutes, and the student's weekly goal.</td></tr>
+<tr><td>Assignments<br><code>/assignments</code></td><td>Joined task/course details, filters and pagination; create, edit, complete, reopen, or delete an owned assignment.</td></tr>
+<tr><td>Courses<br><code>/courses</code></td><td>Shared course catalog, enrollment state and counts, and personal workload; enroll or leave an eligible course.</td></tr>
+<tr><td>Schedule<br><code>/schedule</code></td><td>Weekly sessions and deadlines with course context; create/edit/delete sessions, record completion, and set goals.</td></tr>
+</tbody></table>
+<p class="small muted">Signup and login are additional interfaces and are not counted toward the four database-driven pages. This proposal was consolidated from the agreed scope and existing prototype on the date shown; it is not backdated.</p>
+<footer><span>Studyspace · prelim.pdf</span><span>1 / 3</span></footer>
+</section>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>PRELIMINARY DATA MODEL</span></div>
+<h2>Five entity sets and their relationships.</h2>
+<p><strong>Student, Course Offering, Assignment, Study Session, and Weekly Goal</strong> use the Project 2 ER conventions. The many-to-many <code>enrolls_in</code> relationship becomes an enrollment table, giving six stored relations.</p>
+<img class="diagram" src="er-diagram.svg" alt="Conceptual ER model with underlined keys, relationship diamonds, arrows, and total participation lines">
+<div class="grid small"><div><h3>Relationships</h3><p>Students and courses have a many-to-many relationship with an enrollment date. Each assignment/session has one student and one course. A student can set goals for multiple weeks.</p></div><div><h3>Ownership and scope</h3><p>Each task/session's student-course pair must be enrolled, enforced by a composite foreign key. Goals belong to one student, with at most one target per Monday-starting week.</p></div></div>
+<p class="small muted">This preliminary model aligns with the implementation. The complete relational schema, functional dependencies, and normalization argument appear in db_design.pdf.</p>
+<footer><span>Studyspace · prelim.pdf</span><span>2 / 3</span></footer>
+</section>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>IMPLEMENTATION APPROACH</span></div>
+<h2>Technology and demonstration plan.</h2>
+<table class="compact"><thead><tr><th>Layer</th><th>Selected technology and purpose</th></tr></thead><tbody>
+<tr><td>Application server</td><td>Java 17-compatible source, Spring Boot 3.3.5, and Maven. REST controllers serve the browser's requests.</td></tr>
+<tr><td>Database access</td><td>Spring JDBC manages connections/transactions; the repository explicitly uses JDBC PreparedStatement and bound parameters. MySQL Connector/J 8.0.33 supplies the driver. No ORM is used.</td></tr>
+<tr><td>Storage and startup</td><td>Docker-hosted MySQL 8.4 with InnoDB, foreign keys, unique keys, checks, and query-specific indexes. Docker Compose can start both the server and database.</td></tr>
+<tr><td>Browser</td><td>HTML, CSS, and framework-free JavaScript. Responsive forms and tables; all four primary pages read their content through the database-backed API.</td></tr>
+<tr><td>Authentication</td><td>JDK PBKDF2-HMAC-SHA256 with random salts; server-side sessions, CSRF tokens, request throttling, and owner-scoped mutations.</td></tr>
+<tr><td>Verification</td><td>Spring Boot's existing test starter, JUnit, real-MySQL integration checks, and local Chrome browser checks. Report-generation helpers are development tools, not app dependencies.</td></tr>
+</tbody></table>
+<h3>Meaningful data and query depth</h3>
+<p>The demonstration data contains <strong>100 fictional students, 16 course offerings, 400 enrollments, 2,400 assignments, 1,400 study sessions, and 100 weekly goals</strong>. A JDK-only generator creates plausible course tasks and study plans; dates are relative to the week of the first import. No real student records are used.</p>
+<p>The app contains 24 independent SQL statements covering retrieval, insertion, updates, and deletion. Course progress combines enrollment and assignment joins with aggregates; the catalog combines enrollment joins with counts; the dashboard computes task totals and study totals. Each statement is documented in <code>queries.sql</code>.</p>
+<h3>AI enhancement</h3>
+<p>An optional, read-only Gemini assistant can suggest a study plan from the student's next eight unfinished tasks. It uses the JDK HTTP client and an environment-provided API key. The UI discloses the task information sent to the provider. A separate deterministic focus helper works without AI. Live Gemini responses still require verification with a configured key.</p>
+<div class="callout green small"><strong>Demonstration priorities:</strong> show populated versions of all four pages; create, update, and delete an assignment; enroll in a course; show a schedule conflict being rejected; complete study time and update the weekly goal; explain one aggregate/join query, the two measured indexes, and password storage.</div>
+<p class="small muted">Spring Boot and the JDBC driver follow the approved technology path and the prior starter's library set. The team must supply any applicable instructor approval evidence and confirm individual contributions before final submission.</p>
+<footer><span>Studyspace · prelim.pdf</span><span>3 / 3</span></footer>
+</section></body></html>

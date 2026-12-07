@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Studyspace — Database Design</title><link rel="stylesheet" href="report.css"></head><body>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>DATABASE DESIGN · DECEMBER 2, 2026</span></div>
+<p class="kicker">From requirements to relations</p><h1>Database design</h1>
+<p class="lead">ER modeling, relational conversion, functional dependencies, and a justified BCNF schema for a personal student planner.</p>
+<p>Five entity sets use the Project 2 conventions: entity boxes with attributes, underlined keys, relationship diamonds, arrows toward the one side, and double lines for total participation. Enrollment is a many-to-many relationship with an <code>enrolled_at</code> attribute.</p>
+<img class="diagram" src="er-diagram.svg" alt="Conceptual ER model in Project 2 notation with five entity sets and six relationship diamonds">
+<p class="small"><strong>Participation:</strong> each assignment/session has exactly one student and one course, and that pair must be enrolled. A composite enrollment foreign key enforces this after table conversion. Each goal has exactly one student. Students and courses may have no related records.</p>
+<footer><span>Studyspace · db_design.pdf</span><span>1 / 9</span></footer>
+</section>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>ER-TO-TABLE CONVERSION · I</span></div>
+<h2>Identity, catalog, and enrollment.</h2>
+<p>Map each strong entity to a relation with its identifier as a primary key. Preserve alternative identifiers with UNIQUE constraints. Resolve the student/course many-to-many relationship with a separate relation whose key is the pair of participating identifiers.</p>
+<h3>Student → APP_USER</h3>
+<pre>app_user(
+  id BIGINT PK AUTO_INCREMENT,
+  username VARCHAR(40) UNIQUE NOT NULL,
+  email VARCHAR(254) UNIQUE NOT NULL,
+  display_name VARCHAR(80) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+)</pre>
+<p class="small">Candidate keys: <code>{id}</code>, <code>{username}</code>, and <code>{email}</code>. Usernames and email addresses are canonicalized to lowercase by the application. Display names are not identifiers. The password field contains an encoded salted hash, not a reversible password.</p>
+<h3>Course offering → COURSE</h3>
+<pre>course(
+  id BIGINT PK AUTO_INCREMENT,
+  code VARCHAR(20), title VARCHAR(120), instructor VARCHAR(80),
+  term VARCHAR(40), credits TINYINT, color CHAR(7),
+  meeting_days VARCHAR(32), meeting_time VARCHAR(40),
+  location VARCHAR(120),
+  UNIQUE(code, term), CHECK(credits BETWEEN 1 AND 6)
+)</pre>
+<p class="small">Every listed column is NOT NULL. Candidate keys: <code>{id}</code> and <code>{code, term}</code>. The current application permits one catalog offering per code/term pair. A code alone does not determine an offering's title, credits, teacher, or meeting description across terms; historical offering details may differ.</p>
+<div class="callout small"><strong>Scalar display descriptions:</strong> <code>meeting_days</code> and <code>meeting_time</code> are opaque text labels shown on course cards. They are not collections queried as individual meeting slots. Supporting recurring class events would require a separate CourseMeeting relation; that feature is outside the current data model.</div>
+<footer><span>Studyspace · db_design.pdf</span><span>2 / 9</span></footer>
+</section>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>ER-TO-TABLE CONVERSION · II</span></div>
+<h2>Course membership and assignments.</h2>
+<h3>Student enrolls in course → ENROLLMENT</h3>
+<pre>enrollment(
+  user_id BIGINT NOT NULL,
+  course_id BIGINT NOT NULL,
+  enrolled_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY(user_id, course_id),
+  FOREIGN KEY(user_id) REFERENCES app_user(id) ON DELETE CASCADE,
+  FOREIGN KEY(course_id) REFERENCES course(id)
+)</pre>
+<p class="small">The <code>enrolls_in</code> diamond becomes this relation: its participating entity keys form the composite primary key, and <code>enrolled_at</code> becomes a column. The pair prevents duplicate enrollment; no extra enrollment identifier is needed.</p>
+
+<h3>Assignment → ASSIGNMENT</h3>
+<pre>assignment(
+  id BIGINT PK AUTO_INCREMENT, user_id BIGINT, course_id BIGINT,
+  title VARCHAR(160), notes VARCHAR(2000) DEFAULT '',
+  due_at DATETIME, priority VARCHAR(10) DEFAULT 'MEDIUM',
+  status VARCHAR(16) DEFAULT 'TODO', estimated_minutes INT DEFAULT 60,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                       ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY(user_id, course_id)
+    REFERENCES enrollment(user_id, course_id)
+)</pre>
+<p class="small">The many-to-one <code>owns</code> and <code>for_course</code> relationships introduce <code>user_id</code> and <code>course_id</code>; the composite foreign key also enforces enrollment. All columns are NOT NULL; <code>{id}</code> is the candidate key. CHECK constraints limit priority to LOW/MEDIUM/HIGH, status to TODO/IN_PROGRESS/DONE, and estimated minutes to 5–2400.</p>
+<footer><span>Studyspace · db_design.pdf</span><span>3 / 9</span></footer>
+</section>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>ER-TO-TABLE CONVERSION · III</span></div>
+<h2>Study sessions and weekly goals.</h2>
+<p>A study session reserves time for an enrolled course. A weekly goal records the student's intended total study time across all courses; actual completed minutes are computed from sessions.</p><h3>Study session → STUDY_SESSION</h3>
+<pre>study_session(
+  id BIGINT PK AUTO_INCREMENT, user_id BIGINT, course_id BIGINT,
+  title VARCHAR(160), starts_at DATETIME, duration_minutes INT,
+  completed BOOLEAN DEFAULT FALSE,
+  notes VARCHAR(2000) DEFAULT '',
+  FOREIGN KEY(user_id, course_id)
+    REFERENCES enrollment(user_id, course_id),
+  CHECK(duration_minutes BETWEEN 15 AND 480)
+)</pre>
+<p class="small"><code>plans</code> and <code>studies_for</code> introduce the student/course keys; their pair must be enrolled. All columns are NOT NULL; <code>{id}</code> is the candidate key. Sessions belong to courses. The API accepts boolean completion; MySQL BOOLEAN is TINYINT(1), without a separate 0/1 CHECK in this DDL.</p>
+<h3>Weekly goal → STUDY_GOAL</h3>
+<pre>study_goal(
+  id BIGINT PK AUTO_INCREMENT, user_id BIGINT,
+  week_start DATE, target_minutes INT,
+  UNIQUE(user_id, week_start),
+  FOREIGN KEY(user_id) REFERENCES app_user(id) ON DELETE CASCADE,
+  CHECK(target_minutes BETWEEN 30 AND 6000),
+  CHECK(WEEKDAY(week_start) = 0)
+)</pre>
+<p class="small">The many-to-one <code>sets</code> relationship introduces <code>user_id</code>. All columns are NOT NULL. Candidate keys: <code>{id}</code> and <code>{user_id, week_start}</code>. The API normalizes dates to Monday; each goal applies across courses.</p>
+<div class="callout small"><strong>Referential actions:</strong> assignments and sessions reference enrollment as a pair, enforcing both ownership and course membership. Their default restrictive foreign keys block deleting an enrollment with saved work. Course deletion is also restricted while enrollments exist. User deletion can cascade to enrollments/goals, but dependent tasks/sessions still prevent removal; the app exposes no user-deletion operation.</div>
+<p class="small muted">All tables use InnoDB. The database uses utf8mb4 / utf8mb4_0900_ai_ci. DATETIME values represent planner-local wall time (America/New_York by default); TIMESTAMP audit fields are handled through a UTC-configured JDBC connection.</p>
+<footer><span>Studyspace · db_design.pdf</span><span>4 / 9</span></footer></section>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>INDEPENDENT NORMALIZATION START</span></div>
+<h2>Start with one wide application record.</h2>
+<p>Use the following universal relation to analyze redundancy independently of the ER conversion. Prefix descriptive attributes so that assignment, course, and session titles cannot be confused. Repeated foreign-key copies of the same user/course identifier are represented by the shared attributes <code>U</code> and <code>C</code>.</p>
+<pre>R(
+ U, username, email, display_name, password_hash, user_created_at,
+ C, code, course_title, instructor, term, credits, color,
+    meeting_days, meeting_time, location,
+ enrolled_at,
+ A, assignment_title, assignment_notes, due_at, priority, status,
+    estimated_minutes, assignment_created_at, assignment_updated_at,
+ S, session_title, starts_at, duration_minutes, completed, session_notes,
+ G, week_start, target_minutes
+)</pre>
+<p class="small"><strong>Identifiers:</strong> U = student ID; C = course-offering ID; A = assignment ID; S = study-session ID; G = weekly-goal ID. R contains 35 distinct application attributes. The final tables contain the same facts plus repeated foreign-key columns where relationships require them.</p>
+<h3>Unnormalized record and 1NF</h3>
+<p>A natural initial record for a student has a repeating group of enrollments; each enrollment contains a task list and a session list; the student also has a repeating list of weekly goals. That nested record is not a flat relational table.</p>
+<p>To obtain a 1NF teaching relation, expand the lists into scalar-valued rows of R. Each row combines one student's enrolled course, one assignment and one session in that enrollment, and one of the student's weekly goals. The pairing does not mean a session is assigned to that task or that the goal belongs to that course.</p>
+<div class="callout small"><strong>Example of redundancy:</strong> for one enrollment, 2 assignments × 3 study sessions × 2 weekly goals produce 12 rows. Each copy repeats the same student, course, and enrollment details. Changing an email or instructor requires editing many rows; removing the last task row could accidentally lose unrelated information.</div>
+<h3>Candidate keys of the complete-combination relation</h3>
+<ul class="small">
+<li><code>{A, S, G}</code> determines all of R: A determines the enrollment and task, S determines session details, G determines its week/target, and user/course/enrollment dependencies supply the rest.</li>
+<li><code>{A, S, week_start}</code> is an alternate key: A supplies U, and <code>(U, week_start)</code> determines G and the weekly target.</li>
+<li>Each listed component is necessary: there can be several independent assignments, sessions, and goals for the same student. Their IDs do not determine one another.</li>
+</ul>
+<p class="small muted">R is an analytical expansion for combinations that exist, not the application's storage format. An inner-joined universal table cannot by itself retain a student with no courses or an enrollment with no tasks. The final entity/relationship relations preserve those independent facts directly.</p>
+<footer><span>Studyspace · db_design.pdf</span><span>5 / 9</span></footer>
+</section>
+
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>FUNCTIONAL DEPENDENCIES</span></div>
+<h2>Dependencies follow the domain.</h2>
+<p>The following nontrivial dependencies define the design. A right-hand list abbreviates separate dependencies with the same determinant. They describe a snapshot of valid application data; changing a password or title over time does not invalidate the dependency at a given instant.</p>
+<table class="compact"><thead><tr><th>Fact group</th><th>Functional dependencies</th></tr></thead><tbody>
+<tr><td>Student</td><td><code>U → username, email, display_name, password_hash, user_created_at</code><br><code>username → U</code><br><code>email → U</code></td></tr>
+<tr><td>Course offering</td><td><code>C → code, course_title, instructor, term, credits, color, meeting_days, meeting_time, location</code><br><code>(code, term) → C</code></td></tr>
+<tr><td>Enrollment</td><td><code>(U, C) → enrolled_at</code></td></tr>
+<tr><td>Assignment</td><td><code>A → U, C, assignment_title, assignment_notes, due_at, priority, status, estimated_minutes, assignment_created_at, assignment_updated_at</code></td></tr>
+<tr><td>Study session</td><td><code>S → U, C, session_title, starts_at, duration_minutes, completed, session_notes</code></td></tr>
+<tr><td>Weekly goal</td><td><code>G → U, week_start, target_minutes</code><br><code>(U, week_start) → G</code></td></tr>
+</tbody></table>
+<h3>Assumptions that matter</h3>
+<ul>
+<li>Username and email are unique, non-null student identifiers; a person's display name is not unique.</li>
+<li>The catalog models one offering per <code>(code, term)</code>. There is no assumed dependency from code alone to term-specific details, nor from instructor name to a course.</li>
+<li>Assignment titles, deadlines, session starts, and goal target values may repeat. No additional uniqueness is assumed from the small demonstration dataset.</li>
+<li>A student may have several sessions and several assignments in one course. There is <strong>no</strong> dependency <code>A → S</code>, <code>S → A</code>, or a session-to-assignment foreign key.</li>
+<li>The “one goal per student per week” rule supplies an alternate key, not a dependency from a week to one target for everybody.</li>
+</ul>
+<div class="callout small"><strong>Do not confuse dependencies with other constraints.</strong> Foreign keys are inclusion constraints. Valid status values and durations are domain constraints. Preventing overlapping sessions is an interval constraint enforced by a transaction. None of these is, by itself, an additional functional dependency.</div>
+<p class="small">Useful consequences include <code>(U, week_start) → target_minutes</code>, <code>A → course_title</code>, and <code>S → email</code> in R. Those transitive consequences are precisely why a wide table repeats course and student facts.</p>
+<footer><span>Studyspace · db_design.pdf</span><span>6 / 9</span></footer>
+</section>
+<section class="page">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>NORMALIZATION · 1NF TO 3NF</span></div>
+<h2>Remove repeated facts in stages.</h2>
+<p class="small">For readability, let <strong>Udesc</strong> mean the five non-ID student attributes; <strong>Cdesc</strong> the nine non-ID course attributes; <strong>Adesc</strong> the eight assignment-specific attributes excluding A/U/C; and <strong>Sdesc</strong> the five session-specific attributes excluding S/U/C. Their full names are listed on pages 5–6.</p>
+<h3>1. First normal form</h3>
+<p>R has scalar attributes and a composite key. However, A, S, and G individually determine large portions of each row, so attributes depend on proper subsets of the composite key. The wide relation is not in 2NF.</p>
+<h3>2. Second normal form: separate partial dependencies</h3>
+<pre>STUDENT(U, Udesc)
+TASK_CONTEXT(A, U, C, Cdesc, enrolled_at, Adesc)
+SESSION_CONTEXT(S, U, C, Cdesc, enrolled_at, Sdesc)
+GOAL(G, U, week_start, target_minutes)
+K(A, S, G)</pre>
+<p class="small">TASK_CONTEXT has the single candidate key A and SESSION_CONTEXT has S. Their descriptive attributes therefore have no partial-key dependencies, although transitive dependencies remain. GOAL has keys G and (U, week_start); STUDENT is extracted at this stage because user details would otherwise depend on U, a proper subset of GOAL's alternate key. K retains a key of R for the formal FD-based decomposition.</p>
+<h3>3. Third normal form: separate transitive dependencies</h3>
+<p class="small">In both contexts, <code>A/S → C → Cdesc</code> repeats catalog details, and <code>A/S → (U,C) → enrolled_at</code> repeats enrollment details. Extract one shared COURSE relation and one shared ENROLLMENT relation, then remove those descriptive attributes from both contexts.</p>
+<pre>STUDENT(U, Udesc)
+COURSE(C, Cdesc)
+ENROLLMENT(U, C, enrolled_at)
+ASSIGNMENT(A, U, C, Adesc)
+STUDY_SESSION(S, U, C, Sdesc)
+STUDY_GOAL(G, U, week_start, target_minutes)
+K(A, S, G)  -- key anchor for the arbitrary universal relation</pre>
+<p class="small">All original dependencies can be checked inside these relations. Keeping K makes the FD-based synthesis contain a candidate key of R and supports lossless reconstruction without assuming arbitrary cross-combinations existed. The domain interpretation of K is addressed on the next page before selecting the actual schema.</p>
+<div class="callout green small"><strong>Reached BCNF:</strong> in each fact relation every nontrivial determinant is a candidate key. K has no assumed nontrivial dependencies and its entire tuple is a key. The stricter BCNF criterion is therefore met under the stated dependencies, not just 3NF.</div>
+<footer><span>Studyspace · db_design.pdf</span><span>7 / 9</span></footer>
+</section>
+<section class="page tight">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>LOSSLESSNESS AND FINAL CHOICE</span></div>
+<h2>Keep independent business facts.</h2>
+<h3>Why the normalization exercise can produce K</h3>
+<p>For an arbitrary relation R, the FDs alone do not say that every assignment/session/goal combination must exist. Dropping <code>K(A,S,G)</code> could recreate combinations that were not in that arbitrary R. It would be incorrect to claim that the six-table decomposition is lossless from FDs alone.</p>
+<p>Studyspace has no business fact represented by an assignment/session/goal triple. Its wide-table exercise explicitly expands <strong>all compatible combinations</strong> of independent facts. Under that domain join dependency, R is defined as the natural join of its six fact relations, matching shared U/C values; K would merely list combinations already implied by those facts.</p>
+<div class="callout"><strong>Decision:</strong> use the six relations derived from the ER model. Omit K because it is an artifact of flattening independent lists, not a relationship the application records. This avoids storing a combinatorial number of meaningless triples. If the product later links a study session to particular assignments, that new relationship must be modeled explicitly.</div>
+<h3>Resulting normalized relations and candidate keys</h3>
+<table class="compact"><thead><tr><th>Final relation</th><th>Candidate keys / BCNF determinants</th></tr></thead><tbody>
+<tr><td>app_user</td><td><code>id</code>; <code>username</code>; <code>email</code></td></tr>
+<tr><td>course</td><td><code>id</code>; <code>(code, term)</code></td></tr>
+<tr><td>enrollment</td><td><code>(user_id, course_id)</code></td></tr>
+<tr><td>assignment</td><td><code>id</code></td></tr>
+<tr><td>study_session</td><td><code>id</code></td></tr>
+<tr><td>study_goal</td><td><code>id</code>; <code>(user_id, week_start)</code></td></tr>
+</tbody></table>
+<h3>Preservation and interpretation</h3>
+<p class="small">The schema on pages 2–4 contains every application attribute. All stated FDs are preserved locally by the final relations and their primary/unique keys; none depends on K. Composite foreign keys preserve the enrollment inclusion constraints. Separating an entity from its dependent descriptors is lossless because the common determinant is a key of the descriptor relation.</p>
+<p class="small">For the explicitly defined complete-combination R, joining the six projections reconstructs that R. The stored database is more expressive than that illustrative inner join: it also retains students, offerings, and enrollments with no children. Application LEFT JOINs preserve these optional-parent cases on course pages.</p>
+<h3>ER model versus normalization</h3>
+<p class="small">The six final business relations coincide after identifier renaming (U/C/A/S/G become each table's id or foreign keys). Surrogate IDs for strong entities coexist with natural alternate keys. Enrollment keeps its natural composite primary key. The only extra relation in the conservative FD-only construction is K, deliberately omitted for the documented domain reason above.</p>
+<footer><span>Studyspace · db_design.pdf</span><span>8 / 9</span></footer>
+</section>
+<section class="page evidence">
+<div class="report-bar"><span class="wordmark">✦ Studyspace</span><span>IMPLEMENTATION AND EVIDENCE</span></div>
+<h2>Constraints connect design to behavior.</h2>
+<table class="compact"><thead><tr><th>Rule</th><th>Enforcement</th></tr></thead><tbody>
+<tr><td>No duplicate identities or goals</td><td>UNIQUE username/email, UNIQUE (code, term), enrollment PK, and UNIQUE (user_id, week_start).</td></tr>
+<tr><td>Only enrolled-course work</td><td>Composite assignment/session FKs reference the same (user_id, course_id) enrollment pair.</td></tr>
+<tr><td>Private planner records</td><td>The server obtains user_id from the session; every personal read/mutation is scoped by it. Ownership is not accepted from submitted JSON.</td></tr>
+<tr><td>No overlapping study bookings</td><td>Within one transaction, SELECT app_user ... FOR UPDATE serializes one student's writes, then an interval-overlap query runs before insert/update. Adjacent intervals are allowed.</td></tr>
+<tr><td>Safe removal and valid domains</td><td>Restrictive enrollment FKs preserve tasks/sessions. CHECK constraints enforce statuses, priorities, duration/estimate limits, Monday goals, and credit limits; API validation adds length/date rules.</td></tr>
+</tbody></table>
+<h3>Database-driven interfaces and SQL depth</h3>
+<table class="compact"><thead><tr><th>Page</th><th>Representative query identifiers in queries.sql</th></tr></thead><tbody>
+<tr><td>/dashboard</td><td>Q04 STATS (conditional aggregation); Q05 MY_COURSES (joins + grouping); Q11 UPCOMING; Q18 STUDY_TOTALS; Q23 GOAL.</td></tr>
+<tr><td>/assignments</td><td>Q09 joined, filtered, paginated retrieval; Q10 count; Q12 insertion; Q13 edit; Q14 status update; Q15 deletion.</td></tr>
+<tr><td>/courses</td><td>Q05 progress; Q06 CATALOG (join + correlated count); Q07/Q08 enrollment insertion/deletion.</td></tr>
+<tr><td>/schedule</td><td>Q16/Q17 course joins and week ranges; Q18 totals; Q19 overlap; Q20–Q22 session changes; Q23/Q24 goal retrieval/upsert.</td></tr>
+</tbody></table>
+<p class="small">There are 24 independent runtime SQL statements. Q04, Q05, and Q06 alone supply three distinct nontrivial aggregation/join examples. JDBC PreparedStatement is used for every runtime statement; there is no string concatenation of submitted values into SQL.</p>
+<h3>Indexes and measured impact</h3>
+<pre>CREATE INDEX idx_assignment_user_due
+  ON assignment(user_id, due_at, id);
+CREATE INDEX idx_session_user_start
+  ON study_session(user_id, starts_at, id);</pre>
+<p class="small">Each index combines the student's equality predicate with a datetime range and stable ordering. With the submitted data, five paired rounds (500 samples per condition) measured server medians of <strong>0.041150 → 0.027400 ms</strong> for DEADLINES and <strong>0.032400 → 0.025000 ms</strong> for SESSIONS. These are small, warm-cache measurements; see <code>perf.txt</code> for JDBC timings, plans, limitations, and reproduction.</p>
+<p class="small">Seed counts: 100 students; 16 offerings; 400 enrollments; 2,400 assignments; 1,400 sessions; 100 goals. Both large fact tables exceed 1,000 rows. Course progress, completion ratios, and weekly study totals are derived rather than redundantly stored.</p>
+<p class="small muted"><strong>Traceability:</strong> ddl.sql; data.sql; data/Sql.java; data/Database.java; api/PlannerController.java; tools/GenerateData.java; queries.sql; perf.txt; security.txt. Java paths are under src/main/java/edu/studentplanner/. MySQL reference: <a href="https://dev.mysql.com/doc/refman/8.4/en/multiple-column-indexes.html">Multiple-Column Indexes</a> and <a href="https://dev.mysql.com/doc/refman/8.4/en/explain.html">EXPLAIN</a>, consulted December 2, 2026.</p>
+<footer><span>Studyspace · db_design.pdf</span><span>9 / 9</span></footer>
+</section></body></html>

@@ -1,0 +1,142 @@
+STUDYSPACE - PASSWORD STORAGE AND APPLICATION SECURITY
+Prepared December 2, 2026
+Implementation: src/main/java/edu/studentplanner/security/Passwords.java,
+SessionSecurity.java, LoginLimiter.java; api/AuthController.java;
+data/Database.java and Sql.java; application.properties.
+
+1. WHAT IS STORED
+
+app_user.password_hash is VARCHAR(255) NOT NULL. It stores an encoded password
+verifier, not plaintext and not an encrypted password that the app can decrypt.
+
+Format:
+  pbkdf2_sha256$600000$<Base64 16-byte salt>$<Base64 32-byte derived key>
+
+The password is processed by the JDK's PBKDF2WithHmacSHA256 implementation:
+  - 600,000 iterations for newly created passwords;
+  - a fresh 16-byte (128-bit) salt from java.security.SecureRandom;
+  - a 256-bit derived key;
+  - Base64 encoding only for storing the salt and derived key as text.
+
+Base64 is not the security mechanism; PBKDF2 is the expensive one-way derivation.
+The salt is deliberately stored beside the hash and is not a secret. Independent
+salts prevent equal passwords from automatically producing equal stored values.
+The algorithm and work factor are embedded in the verifier to support a future
+migration. No pepper or automatic rehash-on-login is implemented.
+
+2. SIGNUP
+
+The server requires a nonblank password of 12-128 characters. It checks identity
+field formats and lengths, creates a new salt and verifier, and inserts the
+account with a JDBC PreparedStatement. Uniqueness of username and email is also
+enforced by the database, so racing requests cannot create duplicate identities.
+
+Passwords are not trimmed or case-normalized. Usernames and email addresses are
+canonicalized separately. PBEKeySpec.clearPassword() clears that object's internal
+password copy after hashing; the Java String received with the request cannot be
+reliably erased from memory, so the implementation does not claim total memory
+zeroization.
+
+3. LOGIN AND VERIFICATION
+
+LOGIN retrieves one account by a bound, lower-case username. The server parses
+the stored algorithm, iteration count, salt, and derived key, derives a candidate
+key from the submitted password, and compares the fixed-length byte arrays with
+MessageDigest.isEqual. It never compares or returns a plaintext stored password.
+
+The verifier rejects malformed encodings and accepts iteration counts only
+between 100,000 and 1,000,000 to bound work; all generated current records use
+600,000. The salt must decode to 16 bytes and the expected hash to 32 bytes.
+Missing usernames are checked against a dummy PBKDF2 verifier to reduce an
+obvious username-existence timing difference. Failed login returns the same
+generic message for an unknown username and an incorrect password. This is
+not a claim that every part of the HTTP request takes constant time.
+
+The successful signup/login response contains authenticated, csrfToken, and a
+user object containing ID, username, email, and display name. password_hash
+remains on the server. Login/Signup record toString() methods redact credentials,
+and web request logging is set to INFO.
+
+4. SESSION AND REQUEST PROTECTION
+
+Authentication uses server-side HttpSession state, not a password or auth token
+in browser localStorage. Session IDs rotate on successful signup/login. Logout
+invalidates the authenticated session; the app creates a fresh anonymous session
+with a new CSRF token so another login can begin.
+
+Session configuration:
+  - 30-minute idle timeout;
+  - HttpOnly cookie;
+  - SameSite=Strict;
+  - cookie-only session tracking (no session ID in URLs);
+  - Secure is false for the localhost HTTP demo. Set COOKIE_SECURE=true in the
+    application container/process environment when deploying behind HTTPS.
+
+Every modifying API request, including signup/login, must supply the session's
+X-CSRF-Token. The token is initialized by GET /api/auth/session, regenerated on
+authentication, and compared using MessageDigest.isEqual. Private API paths
+require an authenticated user; responses use Cache-Control: no-store.
+
+The single-instance in-memory limiter allows at most 20 signup/login attempts
+from an address within a five-minute window, including successful attempts.
+Its address map is bounded to 10,000 entries. This is not a distributed limiter
+or permanent account lockout, and its state resets when the app restarts.
+
+5. SQL INJECTION, OWNERSHIP, AND OUTPUT HANDLING
+
+Database.java explicitly prepares every runtime SQL statement and binds values
+with setObject. Sql.java contains fixed SQL text. User input does not become SQL
+syntax, identifiers, or ORDER BY fragments. LIKE search also escapes literal
+!, %, and _ before adding the intended wildcard delimiters.
+
+The server supplies user_id from its session. Personal reads and changes are
+scoped by that ID; another student's task/session cannot be edited by changing
+an ID in a request. Composite foreign keys additionally require work to belong
+to the authenticated student's actual course enrollment.
+
+The frontend escapes database text before rendering HTML. Gemini responses use
+textContent. The response headers include nosniff, X-Frame-Options: DENY,
+Referrer-Policy: same-origin, and a content security policy that restricts scripts
+to the application. Inline styles are allowed for the UI's data-driven styling.
+
+6. DATABASE, DEMO ACCOUNTS, AND OPTIONAL AI
+
+The app connects with the non-root studyspace account. Compose exposes database
+port 3307 and app port 8080 on loopback. The demo user is scoped to this database,
+but the initialization grants database-level privileges; it is not a separately
+hardened production CRUD-only grant configuration.
+
+data.sql contains the same encoded PBKDF2 verifier format as registration.
+Each generated account has a fresh random salt. The three demonstration accounts
+alex, maya, and jordan intentionally share the published password Studyspace!2026;
+their stored hashes still differ. Other generated passwords are random and are
+not retained. These are fictional demonstration accounts, not real student data.
+
+GEMINI_API_KEY is read from the server environment and never returned to the
+browser. .env is ignored by Git. Asking the optional AI sends the question,
+current local time, configured planner timezone, and allowlisted fields from up
+to eight of the user's next unfinished tasks, together with planning instructions.
+The selected task fields are title, course code, due date/time, priority,
+estimated minutes, and status. Password hashes, account email addresses, and
+planner notes are not automatically included. Information entered in a question
+or task title is still included as written. The assistant has no database
+mutation tools. A live Gemini response still needs verification using a
+configured key.
+
+7. VALIDATION AND LIMITS
+
+PasswordsTest checks that equal passwords produce different hashes, valid
+passwords verify, and invalid passwords/verifiers are rejected.
+PlannerIntegrationTest exercises unauthenticated access, missing CSRF tokens,
+login injection attempts, private data isolation, and owner-scoped changes
+against MySQL. Browser checks include rendering HTML-looking assignment text
+as text rather than executing it.
+
+This describes a local classroom application, not a formal security audit.
+Email verification, password reset, MFA, shared/distributed sessions, and
+production TLS termination are outside the implemented scope.
+
+Reference consulted December 2, 2026:
+OWASP Password Storage Cheat Sheet (PBKDF2-HMAC-SHA256 work factor and salting):
+https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html
+The implementation uses 600,000 iterations, matching the cited PBKDF2 guidance.

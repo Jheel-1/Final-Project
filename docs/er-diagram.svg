@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1250" viewBox="0 0 1500 1250" role="img" aria-labelledby="diagramTitle diagramDesc">
+<title id="diagramTitle">Studyspace conceptual ER model in Project 2 notation</title>
+<desc id="diagramDesc">Five entity sets: student, course offering, assignment, study session, and weekly goal. Students enroll in courses through a many-to-many relationship with an enrolled_at attribute. Each assignment and session has exactly one student and one course. Each goal has exactly one student. The student-course pair of every assignment or session must be enrolled.</desc>
+<defs>
+<marker id="one" markerWidth="15" markerHeight="12" refX="14" refY="6" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L15 6 L0 12 Z" fill="#263644"/></marker>
+<style>
+.wire{fill:none;stroke:#263644;stroke-width:2.8;stroke-linejoin:round}
+.entity-box,.attribute-box{fill:white;stroke:#263644;stroke-width:2.8}
+.head,.diamond{fill:#deedf4;stroke:#263644;stroke-width:2.8}
+.entity-name{font:italic 29px Georgia,'Times New Roman',serif;fill:#17252f;text-anchor:middle}
+.attribute{font:italic 25px Georgia,'Times New Roman',serif;fill:#17252f}
+.relationship{font:italic 25px Georgia,'Times New Roman',serif;fill:#17252f;text-anchor:middle;dominant-baseline:middle}
+.note{font:21px Arial,sans-serif;fill:#455a69}
+.pk{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px}
+</style>
+</defs>
+<rect width="1500" height="1250" fill="white"/>
+<!-- Double lines mean total participation; an arrow points to the at-most-one side. -->
+<!-- Enrollment is optional and many-to-many. Its date belongs to the relationship. -->
+<path class="wire" d="M310 151 H360 M310 159 H360"/>
+<path class="wire" d="M550 155 H590" marker-end="url(#one)"/>
+<path class="wire" d="M201 380 V340 M209 380 V340"/>
+<path class="wire" d="M305 300 H480 V210 H590" marker-end="url(#one)"/>
+<path class="wire" d="M1296 380 V340 M1304 380 V340"/>
+<path class="wire" d="M1180 300 H1020 V180 H910" marker-end="url(#one)"/>
+<path class="wire" d="M750 290 V475 M750 585 V765"/>
+<path class="wire" d="M610 530 H530 V640" stroke-dasharray="9 7"/>
+<path class="wire" d="M201 690 V770 M209 690 V770"/>
+<path class="wire" d="M315 810 H480 V890 H590" marker-end="url(#one)"/>
+<path class="wire" d="M1296 610 V770 M1304 610 V770"/>
+<path class="wire" d="M1170 810 H1020 V890 H940" marker-end="url(#one)"/>
+<path class="diamond" d="M350 155 L450 110 L550 155 L450 200 Z"/>
+<text class="relationship" x="450" y="155">sets</text>
+<path class="diamond" d="M105 300 L205 255 L305 300 L205 345 Z"/>
+<text class="relationship" x="205" y="300">owns</text>
+<path class="diamond" d="M1180 300 L1300 255 L1420 300 L1300 345 Z"/>
+<text class="relationship" x="1300" y="300">plans</text>
+<path class="diamond" d="M610 530 L750 475 L890 530 L750 585 Z"/>
+<text class="relationship" x="750" y="530">enrolls_in</text>
+<path class="diamond" d="M95 810 L205 765 L315 810 L205 855 Z"/>
+<text class="relationship" x="205" y="810">for_course</text>
+<path class="diamond" d="M1170 810 L1300 765 L1430 810 L1300 855 Z"/>
+<text class="relationship" x="1300" y="810">studies_for</text>
+<rect class="attribute-box" x="390" y="640" width="190" height="46"/>
+<text class="attribute" x="412" y="672">enrolled_at</text>
+<text class="note" x="390" y="716">Relationship attribute</text>
+<!-- Conceptual entities contain their own attributes. Foreign keys arise at table conversion. -->
+<g id="weekly_goal"><rect class="entity-box" x="30" y="70" width="280" height="150"/><rect class="head" x="30" y="70" width="280" height="45"/>
+<text class="entity-name" x="170" y="102">weekly_goal</text>
+<text class="attribute pk" x="50" y="145">id</text>
+<text class="attribute" x="50" y="174">week_start</text>
+<text class="attribute" x="50" y="203">target_minutes</text>
+</g>
+<g id="student"><rect class="entity-box" x="590" y="70" width="320" height="220"/><rect class="head" x="590" y="70" width="320" height="45"/>
+<text class="entity-name" x="750" y="102">student</text>
+<text class="attribute pk" x="610" y="144">id</text>
+<text class="attribute" x="610" y="169">username</text>
+<text class="attribute" x="610" y="194">email</text>
+<text class="attribute" x="610" y="219">display_name</text>
+<text class="attribute" x="610" y="244">password_hash</text>
+<text class="attribute" x="610" y="269">created_at</text>
+</g>
+<g id="assignment"><rect class="entity-box" x="30" y="380" width="350" height="310"/><rect class="head" x="30" y="380" width="350" height="45"/>
+<text class="entity-name" x="205" y="412">assignment</text>
+<text class="attribute pk" x="50" y="454">id</text>
+<text class="attribute" x="50" y="480">title</text>
+<text class="attribute" x="50" y="506">notes</text>
+<text class="attribute" x="50" y="532">due_at</text>
+<text class="attribute" x="50" y="558">priority</text>
+<text class="attribute" x="50" y="584">status</text>
+<text class="attribute" x="50" y="610">estimated_minutes</text>
+<text class="attribute" x="50" y="636">created_at</text>
+<text class="attribute" x="50" y="662">updated_at</text>
+</g>
+<g id="study_session"><rect class="entity-box" x="1130" y="380" width="340" height="230"/><rect class="head" x="1130" y="380" width="340" height="45"/>
+<text class="entity-name" x="1300" y="412">study_session</text>
+<text class="attribute pk" x="1150" y="454">id</text>
+<text class="attribute" x="1150" y="481">title</text>
+<text class="attribute" x="1150" y="508">starts_at</text>
+<text class="attribute" x="1150" y="535">duration_minutes</text>
+<text class="attribute" x="1150" y="562">completed</text>
+<text class="attribute" x="1150" y="589">notes</text>
+</g>
+<g id="course_offering"><rect class="entity-box" x="590" y="765" width="350" height="315"/><rect class="head" x="590" y="765" width="350" height="45"/>
+<text class="entity-name" x="765" y="797">course_offering</text>
+<text class="attribute pk" x="610" y="841">id</text>
+<text class="attribute" x="610" y="865">code</text>
+<text class="attribute" x="610" y="889">title</text>
+<text class="attribute" x="610" y="913">instructor</text>
+<text class="attribute" x="610" y="937">term</text>
+<text class="attribute" x="610" y="961">credits</text>
+<text class="attribute" x="610" y="985">color</text>
+<text class="attribute" x="610" y="1009">meeting_days</text>
+<text class="attribute" x="610" y="1033">meeting_time</text>
+<text class="attribute" x="610" y="1057">location</text>
+</g>
+<path d="M30 1105 H1470" stroke="#c5d2d9" stroke-width="2"/>
+<text class="note" x="30" y="1140">Underlined attribute: primary key</text>
+<path class="wire" d="M450 1133 H510" marker-end="url(#one)"/><text class="note" x="525" y="1140">Arrow: at most one</text>
+<path class="wire" d="M920 1129 H975 M920 1137 H975"/><text class="note" x="990" y="1140">Double line: total participation</text>
+<text class="note" x="30" y="1171">No arrows: many-to-many</text>
+<path class="wire" d="M450 1164 H510" stroke-dasharray="9 7"/><text class="note" x="525" y="1171">Relationship attribute</text>
+<path class="wire" d="M920 1164 H975"/><text class="note" x="990" y="1171">Single line: optional participation</text>
+<text class="note" x="30" y="1202">Also unique: student.username, student.email, course (code, term), and goal (student, week_start).</text>
+<text class="note" x="30" y="1233">Enrollment rule: each assignment/session (student, course) pair must occur in enrolls_in.</text>
+</svg>

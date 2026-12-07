@@ -1,0 +1,101 @@
+STUDYSPACE - DATA SOURCE AND GENERATION
+Prepared December 6, 2026
+
+SOURCE
+
+The demonstration data is synthetic. It was produced by the project's Java
+generator, tools/GenerateData.java, and is supplied as SQL INSERT statements
+in data.sql. No external dataset was downloaded or imported, so there is no
+external dataset URL to cite.
+
+Student identities, email addresses, instructors, course schedules, assignments,
+and study plans are fictional demonstration records. Course codes and building
+names may resemble real university examples, but the records are not an official
+course catalog or timetable and do not represent actual student activity.
+
+RECORD COUNTS
+
+Table             Rows    Purpose
+app_user           100    Fictional student accounts
+course              16    Sample course offerings
+enrollment         400    Four course enrollments per student
+assignment       2,400    Twenty-four personal assignments per student
+study_session    1,400    Fourteen study sessions per student
+study_goal         100    One weekly study goal per student
+
+Both assignment and study_session exceed the requirement of 1,000 rows in
+at least one table. These counts describe the supplied seed data before users
+add, edit, or delete records through the application.
+
+HOW THE DATA IS GENERATED
+
+1. Courses
+   The generator contains 16 predefined course examples across subjects such as
+   computing, mathematics, writing, and science. Each has a code, title,
+   instructor label, credits, color, meeting description, and location. The term
+   label is "Current semester".
+
+2. Students and enrollment
+   Display names are assembled from predefined first-name and last-name lists.
+   Usernames are alex, maya, jordan, and student004 through student100. Email
+   addresses are constructed from the username using the example.edu domain.
+   Each student receives four courses from one of four predefined course groups.
+   The three demonstration accounts receive the first four courses.
+
+3. Assignments
+   Each student receives six assignments for each of their four courses.
+   Titles come from subject-specific topics or general academic task templates.
+   Records include notes, due dates, priorities, estimated work times, and a mix
+   of TODO, IN_PROGRESS, and DONE statuses. Priorities and time estimates vary
+   using java.util.Random with the fixed seed 370.
+
+4. Study sessions and goals
+   Each student receives one session per day across the previous and current
+   import weeks, cycling through their enrolled courses. Session titles describe
+   activities such as practice, project work, and discussion preparation.
+   Durations are selected from 45, 60, and 90 minutes using the seeded generator.
+   Every session starts at 15:00. The seed marks a session completed when 17:00
+   on its scheduled date is earlier than the database's import-time NOW().
+   Each student also receives a goal of 480 study minutes for the import week.
+
+5. Dates
+   data.sql calculates the Monday of the database's current week when imported:
+     SET @week_start = DATE_SUB(CURRENT_DATE, INTERVAL WEEKDAY(CURRENT_DATE) DAY);
+   Assignment deadlines range from 13 days before that Monday to 10 days after
+   it, at 23:59. Study sessions range from seven days before that Monday through
+   the following Sunday. This provides past, current, and upcoming planner data.
+   Dates are evaluated at import time, not when the Java generator runs, and
+   saved dates do not move forward automatically on later app restarts.
+
+PASSWORD DATA
+
+The demo accounts alex, maya, and jordan use the published password
+Studyspace!2026. Other generated account passwords include random values and
+are not retained in plaintext. The generator stores PBKDF2-HMAC-SHA256 verifiers
+with 600,000 iterations, a fresh 16-byte SecureRandom salt, and a 32-byte derived
+key. See security.txt for the password-storage explanation.
+
+REPRODUCING THE INSERTION FILE
+
+From the project root, with JDK 17 or newer available, run:
+  java tools/GenerateData.java
+
+The generator uses built-in Java libraries and writes data.sql as UTF-8 text.
+Running it replaces the existing data.sql file; it does not connect to or modify
+a running database. The fixed random seed reproduces the planner-content
+choices, but password salts and non-demo passwords use SecureRandom, so a new
+output file will not be byte-for-byte identical.
+
+LOADING THE DATA
+
+The supplied Docker Compose setup imports ddl.sql first and data.sql second
+when it initializes a new database volume. Start it from the project root with:
+  docker compose up --build -d
+
+The insertion file creates courses and users before their dependent records,
+loads the related records in a transaction, and refreshes optimizer statistics
+for the main query tables afterward. It is intended for an empty application
+schema, not repeated execution against an already populated database.
+
+Existing database volumes retain their saved data. Editing or regenerating
+data.sql does not cause Docker Compose to reimport it on a normal restart.
