@@ -30,6 +30,17 @@ HOW TO START
 6. Sign in using one of the test accounts below, or register a new account.
    A new account starts empty: enroll in courses before creating planner items.
 
+TECHNOLOGIES AND THIRD-PARTY LIBRARIES
+Language/build: Java 17-compatible source; tested with JDK 21.0.12; Maven.
+Server: Spring Boot 3.3.5, Spring Web MVC, embedded Tomcat.
+Database access: Spring JDBC and HikariCP; MySQL Connector/J 8.0.33.
+Database/runtime: MySQL 8.4 / InnoDB; Docker and Docker Compose.
+Frontend: HTML, CSS, browser JavaScript; no client-side framework or external font.
+Password hashing: JDK javax.crypto and java.security classes.
+Optional AI: JDK HttpClient calling the Gemini REST API; no third-party AI SDK.
+Tests: Spring Boot test starter, JUnit Jupiter, and its bundled test dependencies.
+Documentation: HTML/CSS/SVG exported using local Google Chrome; JDK-only query
+export and benchmark tools reuse the existing MySQL driver.
 
 DATABASE CONNECTION DETAILS - LOCAL DEMONSTRATION DEFAULTS
 Database name:       studyspace
