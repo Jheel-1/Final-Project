@@ -1,7 +1,5 @@
 STUDYSPACE - STUDENT PLANNER
 Final project readme.txt
-Prepared December 2, 2026
-Submission file list updated December 8, 2026
 
 GROUP 8 CONTRIBUTIONS
 
@@ -19,8 +17,7 @@ Thamim
 PROJECT PURPOSE
 Studyspace is a personal academic planner that combines course enrollment,
 assignments, weekly study sessions, and study goals. It uses a shared course
-catalog while keeping each student's planner private. Its problem domain is
-different from the earlier microblogging project.
+catalog while keeping each student's planner private. 
 
 HOW TO START
 1. Open Docker Desktop and wait until its engine is running.
