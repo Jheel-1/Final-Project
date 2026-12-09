@@ -3,15 +3,12 @@ Prepared December 6, 2026
 
 SOURCE
 
-The demonstration data is synthetic. It was produced by the project's Java
-generator, tools/GenerateData.java, and is supplied as SQL INSERT statements
+The demonstration data is synthetic. It was produced by tools/GenerateData.java, and is supplied as SQL INSERT statements
 in data.sql. No external dataset was downloaded or imported, so there is no
 external dataset URL to cite.
 
 Student identities, email addresses, instructors, course schedules, assignments,
-and study plans are fictional demonstration records. Course codes and building
-names may resemble real university examples, but the records are not an official
-course catalog or timetable and do not represent actual student activity.
+and study plans are fictional demonstration records. 
 
 RECORD COUNTS
 
@@ -77,7 +74,7 @@ key. See security.txt for the password-storage explanation.
 
 REPRODUCING THE INSERTION FILE
 
-From the project root, with JDK 17 or newer available, run:
+From the project root, run:
   java tools/GenerateData.java
 
 The generator uses built-in Java libraries and writes data.sql as UTF-8 text.
