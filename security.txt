@@ -1,5 +1,5 @@
 STUDYSPACE - PASSWORD STORAGE AND APPLICATION SECURITY
-Prepared December 2, 2026
+
 Implementation: src/main/java/edu/studentplanner/security/Passwords.java,
 SessionSecurity.java, LoginLimiter.java; api/AuthController.java;
 data/Database.java and Sql.java; application.properties.
