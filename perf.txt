@@ -112,8 +112,8 @@ Interpretation: the leading user_id equality and the following datetime range su
 The index also aligns with ORDER BY datetime,id. Inspect the actual plans above for range scans and sorting changes.
 
 LIMITATIONS AND REPRODUCTION
-This is a warm-cache demonstration over the submitted data, not a production capacity test.
-Absolute times depend on hardware, Docker resources, scheduling, and cache state; do not extrapolate these percentages to larger workloads.
+This is a simple cache demonstration over the submitted data, not a output capacity test.
+Absolute times depend on hardware, Docker resources, scheduling, and cache state; do not relate these percentages to larger workloads.
 Both indexes were restored and all six application table row counts were unchanged. The working planner database was never altered.
 From the project root with Docker running, Java 17+, Maven, and the local JDBC dependency available:
   powershell -NoProfile -ExecutionPolicy Bypass -File tools/benchmark.ps1
