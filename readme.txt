@@ -20,7 +20,7 @@ assignments, weekly study sessions, and study goals. It uses a shared course
 catalog while keeping each student's planner private. 
 
 HOW TO START
-1. Open Docker Desktop and wait until its engine is running.
+1. Open Docker Desktop.
 2. Open PowerShell in the project directory.
 3.  In the VS Code terminal run `mvn spring-boot:run`, or choose 'Run Without Debugging'.
 5. Visit: http://localhost:8080
