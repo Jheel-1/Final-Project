@@ -19,23 +19,46 @@ Studyspace is a personal academic planner that combines course enrollment,
 assignments, weekly study sessions, and study goals. It uses a shared course
 catalog while keeping each student's planner private. 
 
-HOW TO START
-1. Open Docker Desktop.
-2. Open PowerShell in the project directory.
-3.  In the VS Code terminal run `mvn spring-boot:run`, or choose 'Run Without Debugging'.
-5. Visit: http://localhost:8080
-6. Sign in using one of the test accounts below, or register a new account.
-   A new account starts empty: enroll in courses before creating planner items.
+HOW TO RUN THE APPLICATION
+
+Requirement: Docker with Docker Compose installed and running.
+Java and Maven do not need to be installed separately.
+
+1. Download or extract the complete project.
+
+2. Open a terminal in the project folder containing compose.yaml. (change directory)
+
+3. Run:
+   docker compose up --build -d
+
+   The first startup builds the application and automatically
+   creates and populates the MySQL database.
+
+4. After startup finishes, open:
+   http://localhost:8080
+
+5. Sign in:
+   Username: alex
+   Password: Studyspace!2026
+
 
 TECHNOLOGIES AND THIRD-PARTY LIBRARIES
 Language/build: Java 17-compatible source; tested with JDK 21.0.12; Maven.
+
 Server: Spring Boot 3.3.5, Spring Web MVC, embedded Tomcat.
+
 Database access: Spring JDBC and HikariCP; MySQL Connector/J 8.0.33.
+
 Database/runtime: MySQL 8.4 / InnoDB; Docker and Docker Compose.
+
 Frontend: HTML, CSS, browser JavaScript; no client-side framework or external font.
+
 Password hashing: JDK javax.crypto and java.security classes.
+
 Optional AI: JDK HttpClient calling the Gemini REST API; no third-party AI SDK.
+
 Tests: Spring Boot test starter, JUnit Jupiter, and its bundled test dependencies.
+
 Documentation: HTML/CSS/SVG exported using local Google Chrome; JDK-only query
 export and benchmark tools reuse the existing MySQL driver.
 
